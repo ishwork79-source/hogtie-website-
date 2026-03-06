@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react'; // Add useCallback
 import { 
   FaShoppingBag, 
   FaRupeeSign, 
@@ -28,11 +28,8 @@ const Analytics = () => {
     monthlySales: []
   });
 
-  useEffect(() => {
-    loadAnalytics();
-  }, [dateRange]);
-
-  const loadAnalytics = async () => {
+  // Wrap loadAnalytics in useCallback
+  const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
@@ -45,12 +42,17 @@ const Analytics = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange]); // Add dateRange as dependency
+
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]); // Now loadAnalytics is a stable dependency
 
   const formatCurrency = (amount) => {
     return `Rs. ${amount.toLocaleString()}`;
   };
 
+  // ... rest of your component (keep all the JSX exactly as is)
   if (loading) {
     return (
       <AdminLayout>
@@ -71,6 +73,7 @@ const Analytics = () => {
 
   return (
     <AdminLayout>
+      {/* Keep all your existing JSX exactly as is */}
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ color: '#333', marginBottom: '1rem' }}>Analytics Dashboard</h1>
         

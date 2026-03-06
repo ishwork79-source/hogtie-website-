@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { FaUsers, FaShoppingBag, FaCalendar, FaSpinner, FaEye } from 'react-icons/fa';
+// Remove unused imports: FaUsers, FaShoppingBag, FaCalendar
+import { FaSpinner, FaEye } from 'react-icons/fa'; // Keep only used icons
 import axios from 'axios';
 import AdminLayout from '../../components/AdminLayout';
 
@@ -55,6 +56,7 @@ const AdminUsers = () => {
 
   return (
     <AdminLayout>
+      {/* Keep all your existing JSX exactly as is */}
       <h1 style={{ marginBottom: '2rem', color: '#333' }}>User Management</h1>
 
       <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', overflow: 'auto' }}>

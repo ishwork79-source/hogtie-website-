@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react'; // Add useCallback
 import { useParams, useNavigate } from 'react-router-dom';
 import { FaPlus, FaTrash, FaSave, FaSpinner } from 'react-icons/fa';
 import axios from 'axios';
@@ -21,13 +21,8 @@ const FilterForm = () => {
 
   const [newOption, setNewOption] = useState('');
 
-  useEffect(() => {
-    if (id) {
-      loadFilter();
-    }
-  }, [id]);
-
-  const loadFilter = async () => {
+  // Wrap loadFilter in useCallback
+  const loadFilter = useCallback(async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
@@ -40,7 +35,13 @@ const FilterForm = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]); // Add id as dependency
+
+  useEffect(() => {
+    if (id) {
+      loadFilter();
+    }
+  }, [id, loadFilter]); // Now loadFilter is a stable dependency
 
   const handleChange = (e) => {
     setFormData({
@@ -129,7 +130,7 @@ const FilterForm = () => {
         )}
 
         <form onSubmit={handleSubmit} style={{ background: 'white', padding: '2rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-          
+          {/* Rest of your form JSX remains exactly the same */}
           <div style={{ marginBottom: '1rem' }}>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
               Filter Name *

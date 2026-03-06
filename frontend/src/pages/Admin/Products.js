@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react'; // Add useCallback
 import { Link } from 'react-router-dom';
 import { deleteProduct } from '../../services/api';
 import { useProducts } from '../../context/ProductContext';
@@ -11,20 +11,8 @@ const AdminProducts = () => {
   const [categories, setCategories] = useState({});
   const [pageLoading, setPageLoading] = useState(true);
 
-  // Load both products and categories
-  useEffect(() => {
-    const loadData = async () => {
-      setPageLoading(true);
-      await refreshProducts(); // Load products
-      await loadCategories();   // Load categories
-      setPageLoading(false);
-    };
-    
-    loadData();
-  }, []); // Empty dependency array - runs only once
-
-  // Define loadCategories function
-  const loadCategories = async () => {
+  // Define loadCategories with useCallback
+  const loadCategories = useCallback(async () => {
     try {
       const res = await axios.get('http://localhost:5000/api/categories');
       const catMap = {};
@@ -35,7 +23,20 @@ const AdminProducts = () => {
     } catch (err) {
       console.error('Failed to load categories:', err);
     }
-  };
+  }, []); // Empty dependency as it doesn't depend on anything
+
+  // Wrap refreshProducts if it's not stable from context
+  const loadData = useCallback(async () => {
+    setPageLoading(true);
+    await refreshProducts(); // Assuming refreshProducts is stable
+    await loadCategories();
+    setPageLoading(false);
+  }, [refreshProducts, loadCategories]); // Add dependencies
+
+  // Load both products and categories
+  useEffect(() => {
+    loadData();
+  }, [loadData]); // Use loadData as dependency
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
@@ -77,6 +78,7 @@ const AdminProducts = () => {
 
   return (
     <AdminLayout>
+      {/* Keep all your existing JSX exactly as is */}
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
