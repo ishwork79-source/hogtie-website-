@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext'; // 👈 ADD THIS
 
 const Signup = () => {
   const [formData, setFormData] = useState({
@@ -9,8 +10,11 @@ const Signup = () => {
     confirmPassword: ''
   });
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false); // 👈 ADD THIS
+  const [apiError, setApiError] = useState(''); // 👈 ADD THIS
   
   const navigate = useNavigate();
+  const { register } = useAuth(); // 👈 ADD THIS
 
   const handleChange = (e) => {
     setFormData({
@@ -52,18 +56,30 @@ const Signup = () => {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => { // 👈 MAKE ASYNC
     e.preventDefault();
+    setApiError(''); // Clear previous API errors
     
     const newErrors = validateForm();
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
+
+    setLoading(true); // 👈 SET LOADING
     
-    // Simulate successful signup
-    alert('Account created successfully! Please login.');
-    navigate('/login');
+    // ✅ FIXED: Actually call the register API
+    const result = await register(formData.name, formData.email, formData.password);
+    
+    setLoading(false);
+    
+    if (result.success) {
+      // Success - user is created in MongoDB and logged in
+      navigate('/'); // Redirect to home page
+    } else {
+      // Show error from server
+      setApiError(result.error);
+    }
   };
 
   return (
@@ -71,6 +87,20 @@ const Signup = () => {
       <div className="auth-form">
         <h2>Create Account</h2>
         <p className="auth-subtitle">Join Hog-Tie today</p>
+        
+        {/* 👈 ADD API ERROR DISPLAY */}
+        {apiError && (
+          <div style={{
+            background: '#f8d7da',
+            border: '1px solid #f5c6cb',
+            color: '#721c24',
+            padding: '0.75rem',
+            borderRadius: '4px',
+            marginBottom: '1rem'
+          }}>
+            {apiError}
+          </div>
+        )}
         
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -82,6 +112,7 @@ const Signup = () => {
               value={formData.name}
               onChange={handleChange}
               className={errors.name ? 'error' : ''}
+              disabled={loading} // 👈 ADD THIS
             />
             {errors.name && <span className="error-message">{errors.name}</span>}
           </div>
@@ -95,6 +126,7 @@ const Signup = () => {
               value={formData.email}
               onChange={handleChange}
               className={errors.email ? 'error' : ''}
+              disabled={loading} // 👈 ADD THIS
             />
             {errors.email && <span className="error-message">{errors.email}</span>}
           </div>
@@ -108,6 +140,7 @@ const Signup = () => {
               value={formData.password}
               onChange={handleChange}
               className={errors.password ? 'error' : ''}
+              disabled={loading} // 👈 ADD THIS
             />
             {errors.password && <span className="error-message">{errors.password}</span>}
           </div>
@@ -121,17 +154,22 @@ const Signup = () => {
               value={formData.confirmPassword}
               onChange={handleChange}
               className={errors.confirmPassword ? 'error' : ''}
+              disabled={loading} // 👈 ADD THIS
             />
             {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
           </div>
           
           <div className="form-group terms">
-            <input type="checkbox" id="terms" required />
+            <input type="checkbox" id="terms" required disabled={loading} /> {/* 👈 ADD DISABLED */}
             <label htmlFor="terms">I agree to the Terms and Conditions</label>
           </div>
           
-          <button type="submit" className="btn-submit">
-            SIGN UP
+          <button 
+            type="submit" 
+            className="btn-submit"
+            disabled={loading} // 👈 ADD THIS
+          >
+            {loading ? 'Creating Account...' : 'SIGN UP'} {/* 👈 CHANGE TEXT WHEN LOADING */}
           </button>
         </form>
         
