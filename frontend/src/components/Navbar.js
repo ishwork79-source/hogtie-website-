@@ -3,10 +3,12 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom'; // Add useLocation
 import { FaShoppingCart, FaBars } from 'react-icons/fa';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext'; // 👈 ADD THIS
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { cartCount } = useCart();
+  const { isAuthenticated } = useAuth(); // 👈 ADD THIS
   const location = useLocation(); // Get current route
 
   // Don't show navbar on admin pages
@@ -46,6 +48,12 @@ const Navbar = () => {
             <li className="nav-item">
               <Link to="/contact-us" className="nav-link" onClick={() => setIsOpen(false)}>CONTACT US</Link>
             </li>
+            {/* 👇 ADD MY ORDERS LINK HERE - ONLY SHOW WHEN LOGGED IN */}
+            {isAuthenticated && (
+              <li className="nav-item">
+                <Link to="/my-orders" className="nav-link" onClick={() => setIsOpen(false)}>MY ORDERS</Link>
+              </li>
+            )}
           </ul>
 
           <div className="navbar-nav ml-auto" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>

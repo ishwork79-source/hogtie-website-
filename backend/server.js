@@ -7,7 +7,9 @@ const categoryRoutes = require('./routes/categoryRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const filterRoutes = require('./routes/filterRoutes');
-const adminRoutes = require('./routes/adminRoutes'); // 👈 ADD THIS LINE
+const adminRoutes = require('./routes/adminRoutes');
+const productRoutes = require('./routes/productRoutes');
+
 dotenv.config();
 
 const app = express();
@@ -18,12 +20,9 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json());
-app.use('/api/cart', cartRoutes);
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
-app.use('/api/admin/analytics', analyticsRoutes);
-app.use('/api/filters', filterRoutes);
-app.use('/api/admin', adminRoutes); // 👈 ADD THIS LINE - mounts all admin routes
+
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('✅ MongoDB Connected Successfully'))
@@ -35,10 +34,11 @@ mongoose.connect(process.env.MONGODB_URI)
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
-
-// Use the real product routes
-const productRoutes = require('./routes/productRoutes');
+app.use('/api/cart', cartRoutes);
+app.use('/api/filters', filterRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/admin/analytics', analyticsRoutes);
 
 // Simple test route
 app.get('/', (req, res) => {
@@ -48,8 +48,8 @@ app.get('/', (req, res) => {
   });
 });
 
-// Suppress console logs from MongoDB driver (optional)
-mongoose.set('debug', false); // Add this to disable mongoose debug logs
+// Suppress console logs from MongoDB driver
+mongoose.set('debug', false);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

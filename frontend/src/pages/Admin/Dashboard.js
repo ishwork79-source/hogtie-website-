@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useProducts } from '../../context/ProductContext';
 import { Link } from 'react-router-dom';
 import { FaUsers, FaBoxes, FaShoppingBag, FaRupeeSign } from 'react-icons/fa';
-import AdminLayout from '../../components/AdminLayout'; // Only need AdminLayout
+import AdminLayout from '../../components/AdminLayout';
+import axios from 'axios'; // 👈 ADD THIS IMPORT
 
 const Dashboard = () => {
   const { products } = useProducts();
@@ -12,13 +13,65 @@ const Dashboard = () => {
     totalOrders: 0,
     totalRevenue: 0
   });
+  const [loading, setLoading] = useState(true); // 👈 ADD LOADING STATE
 
+  // 👇 ADD THIS NEW useEffect TO FETCH ORDER STATS
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await axios.get('http://localhost:5000/api/admin/orders/stats/summary', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (response.data.success) {
+          setStats(prev => ({
+            ...prev,
+            totalOrders: response.data.data.total || 0,
+            totalRevenue: response.data.data.totalRevenue || 0,
+            totalUsers: response.data.data.totalUsers || 0 // If your API returns this
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching order stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchDashboardStats();
+  }, []);
+
+  // Update products count from context
   useEffect(() => {
     setStats(prev => ({
       ...prev,
       totalProducts: products.length
     }));
   }, [products]);
+
+  // 👇 ADD THIS TO FETCH USERS COUNT (if you want)
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await axios.get('http://localhost:5000/api/admin/users', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (response.data.success) {
+          setStats(prev => ({
+            ...prev,
+            totalUsers: response.data.data.length || 0
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    
+    fetchUsers();
+  }, []);
 
   return (
     <AdminLayout>
@@ -41,7 +94,7 @@ const Dashboard = () => {
           <FaUsers style={{ fontSize: '2rem', color: '#007bff', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Users</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            {stats.totalUsers}
+            {loading ? '...' : stats.totalUsers}
           </p>
         </div>
 
@@ -69,7 +122,7 @@ const Dashboard = () => {
           <FaShoppingBag style={{ fontSize: '2rem', color: '#ffc107', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Orders</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            {stats.totalOrders}
+            {loading ? '...' : stats.totalOrders}
           </p>
         </div>
 

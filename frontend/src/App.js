@@ -18,6 +18,9 @@ import Signup from './pages/Signup';
 import Login from './pages/Login';
 import ProductDetail from './pages/ProductDetails';
 import Profile from './pages/Profile';
+import Checkout from './pages/Checkout';
+import OrderConfirmation from './pages/OrderConfirmation';
+import MyOrders from './pages/MyOrders';
 
 // Admin pages// Admin pages
 import AdminSettings from './pages/Admin/Settings';
@@ -56,7 +59,9 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/product/:id" element={<ProductDetail />} />
                     <Route path="/profile" element={<Profile />} />
-                    
+                    <Route path="/checkout" element={<Checkout />} />
+                    <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+                    <Route path="/my-orders" element={<MyOrders />} />
                     {/* Admin routes */}
                     {/* Admin routes */}
                     <Route path="/admin/login" element={<AdminLogin />} />

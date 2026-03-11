@@ -27,8 +27,9 @@ const Cart = () => {
     console.log('🔍 Cart debug object attached to window.cartDebug');
   }, [cartItems, cartTotal, loading]);
 
+  // ✅ UPDATED: Navigate to checkout page instead of alert
   const handleCheckout = () => {
-    alert('Proceeding to checkout!');
+    navigate('/checkout');
   };
 
   if (loading) {
@@ -92,10 +93,12 @@ const Cart = () => {
             >
               Proceed to Checkout
             </button>
+            
           </div>
         </div>
       </div>
     </div>
+    
   );
 };
 

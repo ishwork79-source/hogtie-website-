@@ -94,7 +94,7 @@ const UserMenu = () => {
               text="My Orders"
               onClick={() => {
                 setIsOpen(false);
-                navigate('/profile/orders');
+                navigate('/my-orders');
               }}
             />
             <MenuItem
