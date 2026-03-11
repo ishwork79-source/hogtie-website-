@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { fetchCart, addToCart as apiAddToCart, updateCartItem, removeFromCart as apiRemoveFromCart, clearCart as apiClearCart, mergeCart } from '../services/api';
 
@@ -6,9 +6,7 @@ const CartContext = createContext();
 
 export const useCart = () => {
   const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart must be used within a CartProvider');
-  }
+  if (!context) throw new Error('useCart must be used within a CartProvider');
   return context;
 };
 
@@ -17,77 +15,111 @@ export const CartProvider = ({ children }) => {
   const [cartCount, setCartCount] = useState(0);
   const [cartTotal, setCartTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [updateTrigger, setUpdateTrigger] = useState(0); // Force update counter
   const { user, isAuthenticated } = useAuth();
-  const updateTimeout = useRef(null);
-  const previousAuthState = useRef({ isAuthenticated: false, userId: null });
 
-  // Calculate totals whenever cartItems change
+  // Force UI update function
+  const forceUpdate = useCallback(() => {
+    setUpdateTrigger(prev => prev + 1);
+  }, []);
+
+  // Calculate totals
   useEffect(() => {
-    console.log('🛒 Calculating cart totals from items:', cartItems);
-    
-    const count = cartItems.reduce((total, item) => {
-      return total + (item.quantity || 0);
-    }, 0);
-    
-    const total = cartItems.reduce((sum, item) => {
-      const price = Number(item.price) || 0;
-      const qty = item.quantity || 0;
-      const itemTotal = price * qty;
-      console.log(`🛒 Item: ${item.name}, Price: ${price}, Qty: ${qty}, Subtotal: ${itemTotal}`);
-      return sum + itemTotal;
-    }, 0);
-    
-    console.log('🛒 Cart count:', count);
-    console.log('🛒 Cart total:', total);
-    
+    const count = cartItems.reduce((total, item) => total + (item.quantity || 0), 0);
+    const total = cartItems.reduce((sum, item) => sum + (Number(item.price) * (item.quantity || 0)), 0);
     setCartCount(count);
     setCartTotal(total);
-  }, [cartItems]);
+    console.log('📊 UI Updated - Cart items:', cartItems.length, 'Count:', count);
+  }, [cartItems, updateTrigger]); // Re-run when updateTrigger changes
 
-  // Load cart when authentication state changes
+ // Load cart from database
+const loadCartFromDB = useCallback(async () => {
+  try {
+    console.log('📥 Loading cart from DB...');
+    const response = await fetchCart();
+    console.log('📦 Raw response:', response); // Debug log
+    
+    // ✅ FIXED: Check the correct path to items
+    if (response && response.data && response.data.items) {
+      const items = response.data.items.map(item => ({
+        id: item.product._id,
+        _id: item.product._id,
+        name: item.product.name,
+        price: Number(item.product.price),
+        imageUrl: item.product.imageUrl,
+        quantity: item.quantity
+      }));
+      console.log('✅ Loaded', items.length, 'items from DB');
+      setCartItems(items);
+      // Force UI update
+      setTimeout(() => forceUpdate(), 100);
+    } else if (response && response.items) {
+      // Alternative structure if API returns items directly
+      const items = response.items.map(item => ({
+        id: item.product._id,
+        _id: item.product._id,
+        name: item.product.name,
+        price: Number(item.product.price),
+        imageUrl: item.product.imageUrl,
+        quantity: item.quantity
+      }));
+      console.log('✅ Loaded', items.length, 'items from DB (alternative format)');
+      setCartItems(items);
+      setTimeout(() => forceUpdate(), 100);
+    } else {
+      console.log('📭 No items in cart response');
+      setCartItems([]);
+    }
+  } catch (error) {
+    console.error('❌ Failed to load cart:', error);
+    setCartItems([]);
+  }
+}, [forceUpdate]);;
+
+  // Handle auth changes
   useEffect(() => {
-    const loadCartForUser = async () => {
-      const currentAuth = { isAuthenticated, userId: user?._id };
-      if (previousAuthState.current.isAuthenticated === isAuthenticated && 
-          previousAuthState.current.userId === user?._id) {
-        return;
-      }
-      previousAuthState.current = currentAuth;
-
+    const handleAuthChange = async () => {
+      console.log('🔄 Auth changed - isAuthenticated:', isAuthenticated);
+      
       if (isAuthenticated && user) {
-        console.log('🔍 Loading cart for logged-in user:', user._id);
         setLoading(true);
+        
         try {
-          const response = await fetchCart();
-          console.log('🔍 Cart loaded from DB:', response.data);
+          // Check for guest cart
+          const guestCart = localStorage.getItem('cart');
+          console.log('📦 Guest cart:', guestCart);
           
-          if (response.data && response.data.items) {
-            const items = response.data.items.map(item => ({
-              id: item.product._id,
-              _id: item.product._id,
-              name: item.product.name,
-              price: Number(item.product.price),
-              imageUrl: item.product.imageUrl,
+          if (guestCart && guestCart !== '[]') {
+            const guestItems = JSON.parse(guestCart);
+            console.log('🔄 Merging', guestItems.length, 'items');
+            
+            const itemsToMerge = guestItems.map(item => ({
+              productId: item.id || item._id,
               quantity: item.quantity
             }));
-            setCartItems(items);
+            
+            await mergeCart(itemsToMerge);
+            localStorage.removeItem('cart');
+            console.log('✅ Merge complete');
           }
+          
+          // Load cart from DB
+          await loadCartFromDB();
+          
         } catch (error) {
-          console.error('Failed to load cart from database:', error);
-          setCartItems([]);
+          console.error('❌ Error:', error);
         } finally {
           setLoading(false);
         }
       } else {
-        console.log('🔍 Loading cart from localStorage for guest');
+        // Load from localStorage
         const savedCart = localStorage.getItem('cart');
         if (savedCart) {
           try {
-            const items = JSON.parse(savedCart).map(item => ({
-              ...item,
-              price: Number(item.price)
-            }));
+            const items = JSON.parse(savedCart);
+            console.log('📦 Loaded', items.length, 'items from localStorage');
             setCartItems(items);
+            forceUpdate();
           } catch (e) {
             setCartItems([]);
           }
@@ -96,175 +128,131 @@ export const CartProvider = ({ children }) => {
         }
       }
     };
+    
+    handleAuthChange();
+  }, [isAuthenticated, user, loadCartFromDB, forceUpdate]);
 
-    loadCartForUser();
-  }, [isAuthenticated, user]);
-
-  // Merge guest cart with user cart after login
-  useEffect(() => {
-    const mergeGuestCart = async () => {
-      if (isAuthenticated && user) {
-        const guestCart = localStorage.getItem('cart');
-        if (guestCart) {
-          const guestItems = JSON.parse(guestCart);
-          if (guestItems.length > 0) {
-            console.log('🔍 Merging guest cart with user cart:', guestItems);
-            try {
-              const itemsToMerge = guestItems.map(item => ({
-                productId: item.id || item._id,
-                quantity: item.quantity
-              }));
-              
-              const response = await mergeCart(itemsToMerge);
-              if (response.data && response.data.items) {
-                const items = response.data.items.map(item => ({
-                  id: item.product._id,
-                  _id: item.product._id,
-                  name: item.product.name,
-                  price: Number(item.product.price),
-                  imageUrl: item.product.imageUrl,
-                  quantity: item.quantity
-                }));
-                setCartItems(items);
-              }
-              localStorage.removeItem('cart');
-            } catch (error) {
-              console.error('Failed to merge cart:', error);
-            }
-          }
-        }
-      }
-    };
-
-    mergeGuestCart();
-  }, [isAuthenticated, user]);
-
-  // Update localStorage for guests
+  // Save to localStorage for guests
   useEffect(() => {
     if (!isAuthenticated) {
-      if (updateTimeout.current) {
-        clearTimeout(updateTimeout.current);
-      }
-      updateTimeout.current = setTimeout(() => {
-        console.log('🔍 Saving guest cart to localStorage');
-        localStorage.setItem('cart', JSON.stringify(cartItems));
-      }, 500);
+      console.log('💾 Saving to localStorage:', cartItems.length, 'items');
+      localStorage.setItem('cart', JSON.stringify(cartItems));
     }
   }, [cartItems, isAuthenticated]);
 
-  // FIXED: addToCart function
   const addToCart = async (product, quantity = 1) => {
-    console.log('🔍 Adding to cart:', product.name, quantity);
-    console.log('🔍 Product ID from product:', product._id || product.id);
-    
-    const price = Number(product.price);
-    // Get the correct product ID (MongoDB uses _id)
+    console.log('➕ Adding to cart:', product.name);
     const productId = product._id || product.id;
     
-    setCartItems(prevItems => {
-      // Check if this product already exists in cart by ID
-      const existingItem = prevItems.find(item => item.id === productId);
-      
-      if (existingItem) {
-        // Same product - increase quantity
-        console.log('🔍 Same product found, increasing quantity from', existingItem.quantity, 'to', existingItem.quantity + quantity);
-        return prevItems.map(item =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + quantity }
+    // Update local state
+    setCartItems(prev => {
+      const exists = prev.find(item => item.id === productId);
+      let newItems;
+      if (exists) {
+        newItems = prev.map(item => 
+          item.id === productId 
+            ? { ...item, quantity: item.quantity + quantity } 
             : item
         );
       } else {
-        // Different product - add as new item
-        console.log('🔍 New product, adding to cart with quantity', quantity);
-        return [...prevItems, { 
-          id: productId,
-          _id: productId,
-          name: product.name,
-          price: price,
-          imageUrl: product.imageUrl || '',
-          quantity: quantity 
+        newItems = [...prev, { 
+          id: productId, 
+          _id: productId, 
+          name: product.name, 
+          price: Number(product.price), 
+          imageUrl: product.imageUrl || '', 
+          quantity 
         }];
       }
+      return newItems;
     });
 
-    if (isAuthenticated && user) {
+    // Force UI update
+    setTimeout(() => forceUpdate(), 50);
+
+    // Sync with DB
+    if (isAuthenticated) {
       try {
         await apiAddToCart(productId, quantity);
-        console.log('🔍 Cart synced with database');
-      } catch (error) {
-        console.error('Failed to sync add to cart:', error);
+        // Reload from DB to ensure sync
+        setTimeout(() => loadCartFromDB(), 100);
+      } catch (e) { 
+        console.error(e); 
       }
     }
   };
 
   const removeFromCart = async (productId) => {
-    console.log('🔍 Removing from cart:', productId);
-    
-    setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+    setCartItems(prev => prev.filter(item => item.id !== productId));
+    forceUpdate();
 
-    if (isAuthenticated && user) {
+    if (isAuthenticated) {
       try {
         await apiRemoveFromCart(productId);
-        console.log('🔍 Remove synced with database');
-      } catch (error) {
-        console.error('Failed to sync remove from cart:', error);
+        loadCartFromDB();
+      } catch (e) { 
+        console.error(e); 
       }
     }
   };
 
   const updateQuantity = async (productId, newQuantity) => {
-    if (newQuantity < 1) {
-      removeFromCart(productId);
-      return;
-    }
+    if (newQuantity < 1) return removeFromCart(productId);
     
-    console.log('🔍 Updating quantity:', productId, newQuantity);
-    
-    setCartItems(prevItems =>
-      prevItems.map(item =>
+    setCartItems(prev =>
+      prev.map(item =>
         item.id === productId ? { ...item, quantity: newQuantity } : item
       )
     );
+    forceUpdate();
 
-    if (isAuthenticated && user) {
+    if (isAuthenticated) {
       try {
         await updateCartItem(productId, newQuantity);
-        console.log('🔍 Update synced with database');
-      } catch (error) {
-        console.error('Failed to sync quantity update:', error);
+        loadCartFromDB();
+      } catch (e) { 
+        console.error(e); 
       }
     }
   };
 
   const clearCart = async () => {
-    console.log('🔍 Clearing cart');
-    
     setCartItems([]);
-
-    if (isAuthenticated && user) {
+    localStorage.removeItem('cart');
+    forceUpdate();
+    
+    if (isAuthenticated) {
       try {
         await apiClearCart();
-        console.log('🔍 Clear synced with database');
-      } catch (error) {
-        console.error('Failed to sync clear cart:', error);
+      } catch (e) { 
+        console.error(e); 
       }
     }
-
-    if (!isAuthenticated) {
-      localStorage.removeItem('cart');
-    }
   };
 
-  const value = {
-    cartItems,
-    cartCount,
-    cartTotal,
-    loading,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart
-  };
+  // Debug: Log cart state whenever it changes
+  useEffect(() => {
+    console.log('🔍 Cart State Updated:', {
+      items: cartItems.length,
+      count: cartCount,
+      total: cartTotal,
+      timestamp: new Date().toLocaleTimeString()
+    });
+  }, [cartItems, cartCount, cartTotal]);
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={{ 
+      cartItems, 
+      cartCount, 
+      cartTotal, 
+      loading, 
+      addToCart, 
+      removeFromCart, 
+      updateQuantity, 
+      clearCart,
+      forceUpdate // Export for debugging
+    }}>
+      {children}
+    </CartContext.Provider>
+  );
 };

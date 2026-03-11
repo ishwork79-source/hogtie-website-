@@ -13,10 +13,10 @@ API.interceptors.request.use((req) => {
   return req;
 });
 
-// Product APIs - Note: We're returning res.data directly
+// ========== PRODUCT APIs ==========
 export const fetchProducts = async () => {
   const res = await API.get('/products');
-  return res.data; // Return the data object, not the whole response
+  return res.data;
 };
 
 export const fetchProduct = async (id) => {
@@ -39,18 +39,41 @@ export const deleteProduct = async (id) => {
   return res.data;
 };
 
-// Admin APIs
+// ========== ADMIN APIs ==========
 export const fetchAdminStats = async () => {
   const res = await API.get('/admin/stats');
   return res.data;
 };
 
-export default API;
+// ========== CART APIs - FIXED to return res.data ==========
+export const fetchCart = async () => {
+  const res = await API.get('/cart');
+  return res.data;
+};
 
-// Cart APIs
-export const fetchCart = () => API.get('/cart');
-export const addToCart = (productId, quantity) => API.post('/cart/add', { productId, quantity });
-export const updateCartItem = (productId, quantity) => API.put(`/cart/update/${productId}`, { quantity });
-export const removeFromCart = (productId) => API.delete(`/cart/remove/${productId}`);
-export const clearCart = () => API.delete('/cart/clear');
-export const mergeCart = (guestItems) => API.post('/cart/merge', { guestItems });
+export const addToCart = async (productId, quantity) => {
+  const res = await API.post('/cart/add', { productId, quantity });
+  return res.data;
+};
+
+export const updateCartItem = async (productId, quantity) => {
+  const res = await API.put(`/cart/update/${productId}`, { quantity });
+  return res.data;
+};
+
+export const removeFromCart = async (productId) => {
+  const res = await API.delete(`/cart/remove/${productId}`);
+  return res.data;
+};
+
+export const clearCart = async () => {
+  const res = await API.delete('/cart/clear');
+  return res.data;
+};
+
+export const mergeCart = async (guestItems) => {
+  const res = await API.post('/cart/merge', { guestItems });
+  return res.data;
+};
+
+export default API;

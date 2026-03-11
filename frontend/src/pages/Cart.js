@@ -1,18 +1,41 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import CartItem from '../components/CartItem';
 
 const Cart = () => {
-  const { cartItems, cartTotal, clearCart } = useCart();
+  const { cartItems, cartTotal, clearCart, loading } = useCart();
   const navigate = useNavigate();
+
+  // DEBUG: Log whenever cartItems changes
+  useEffect(() => {
+    console.log('🛒 Cart component - useCart hook returned:', {
+      cartItems: cartItems,
+      length: cartItems?.length,
+      cartTotal: cartTotal,
+      loading: loading
+    });
+  }, [cartItems, cartTotal, loading]);
+
+  // DEBUG: Add to window for easy access
+  useEffect(() => {
+    window.cartDebug = {
+      cartItems,
+      cartTotal,
+      loading
+    };
+    console.log('🔍 Cart debug object attached to window.cartDebug');
+  }, [cartItems, cartTotal, loading]);
 
   const handleCheckout = () => {
     alert('Proceeding to checkout!');
-    // In a real app, this would navigate to checkout page
   };
 
-  if (cartItems.length === 0) {
+  if (loading) {
+    return <div>Loading cart...</div>;
+  }
+
+  if (!cartItems || cartItems.length === 0) {
     return (
       <div className="page-container">
         <div className="cart-container">

@@ -32,10 +32,9 @@ const cartSchema = new mongoose.Schema({
   }
 });
 
-// Update timestamp on save
-cartSchema.pre('save', function(next) {
+// FIXED: Modern async hook to prevent "next is not a function"
+cartSchema.pre('save', async function() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Cart', cartSchema);

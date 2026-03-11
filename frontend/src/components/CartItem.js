@@ -1,9 +1,11 @@
 import React from 'react';
-import { FaTrash, FaPlus, FaMinus } from 'react-icons/fa';
 import { useCart } from '../context/CartContext';
+import { FaTrash, FaPlus, FaMinus } from 'react-icons/fa';
 
 const CartItem = ({ item }) => {
   const { updateQuantity, removeFromCart } = useCart();
+
+  console.log('🔄 Rendering CartItem:', item);
 
   const handleIncrement = () => {
     updateQuantity(item.id, item.quantity + 1);
@@ -12,112 +14,48 @@ const CartItem = ({ item }) => {
   const handleDecrement = () => {
     if (item.quantity > 1) {
       updateQuantity(item.id, item.quantity - 1);
-    } else {
-      removeFromCart(item.id);
     }
   };
 
   return (
-    <div className="cart-item" style={{
-      display: 'grid',
-      gridTemplateColumns: 'auto 1fr auto',
-      gap: '1rem',
-      alignItems: 'center',
-      padding: '1rem',
-      borderBottom: '1px solid #eee'
-    }}>
-      <div className="cart-item-image" style={{
-        width: '80px',
-        height: '80px',
-        background: '#f0f0f0',
-        borderRadius: '4px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
+    <div className="cart-item">
+      <div className="cart-item-image">
         {item.imageUrl ? (
-          <img src={item.imageUrl} alt={item.name} style={{ maxWidth: '100%', maxHeight: '100%' }} />
+          <img src={item.imageUrl} alt={item.name} />
         ) : (
-          <div style={{ fontSize: '2rem' }}>📷</div>
+          <div className="image-placeholder-small">📷</div>
         )}
       </div>
       
       <div className="cart-item-details">
-        <h4 style={{ margin: '0 0 0.5rem 0', color: '#333' }}>{item.name}</h4>
-        <p className="cart-item-price" style={{ color: '#28a745', fontWeight: 'bold', margin: 0 }}>
-          Rs. {Number(item.price).toLocaleString()}.00
-        </p>
+        <h4>{item.name}</h4>
+        <p className="cart-item-price">Rs. {item.price.toLocaleString()}</p>
       </div>
       
-      <div className="cart-item-actions" style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-        alignItems: 'flex-end'
-      }}>
-        <div className="quantity-controls" style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px'
-        }}>
-          <button 
-            className="quantity-btn"
-            onClick={handleDecrement}
-            style={{
-              width: '30px',
-              height: '30px',
-              background: '#f8f9fa',
-              border: '1px solid #ddd',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <FaMinus />
-          </button>
-          <span className="quantity" style={{
-            fontWeight: 'bold',
-            minWidth: '30px',
-            textAlign: 'center'
-          }}>{item.quantity}</span>
-          <button 
-            className="quantity-btn"
-            onClick={handleIncrement}
-            style={{
-              width: '30px',
-              height: '30px',
-              background: '#f8f9fa',
-              border: '1px solid #ddd',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <FaPlus />
-          </button>
-        </div>
+      <div className="cart-item-quantity">
         <button 
-          className="remove-btn"
-          onClick={() => removeFromCart(item.id)}
-          style={{
-            padding: '0.5rem 1rem',
-            background: '#dc3545',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
-          }}
+          className="quantity-btn minus" 
+          onClick={handleDecrement}
+          disabled={item.quantity <= 1}
         >
-          <FaTrash /> Remove
+          <FaMinus />
+        </button>
+        <span className="quantity-value">{item.quantity}</span>
+        <button 
+          className="quantity-btn plus" 
+          onClick={handleIncrement}
+        >
+          <FaPlus />
         </button>
       </div>
+      
+      <div className="cart-item-total">
+        Rs. {(item.price * item.quantity).toLocaleString()}
+      </div>
+      
+      <button className="remove-btn" onClick={() => removeFromCart(item.id)}>
+        <FaTrash /> Remove
+      </button>
     </div>
   );
 };
