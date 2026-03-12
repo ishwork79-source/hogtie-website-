@@ -9,7 +9,7 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const filterRoutes = require('./routes/filterRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const productRoutes = require('./routes/productRoutes');
-
+const orderRoutes = require('./routes/orderRoutes');
 dotenv.config();
 
 const app = express();
@@ -39,7 +39,7 @@ app.use('/api/filters', filterRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/analytics', analyticsRoutes);
-
+app.use('/api/orders', orderRoutes);
 // Simple test route
 app.get('/', (req, res) => {
   res.json({ 
