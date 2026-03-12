@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'; // Add useCallback
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   FaShoppingBag, 
   FaRupeeSign, 
@@ -32,9 +32,10 @@ const Analytics = () => {
   const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       const res = await axios.get(`http://localhost:5000/api/admin/analytics?days=${dateRange}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       setAnalytics(res.data.data);
     } catch (err) {
@@ -42,17 +43,16 @@ const Analytics = () => {
     } finally {
       setLoading(false);
     }
-  }, [dateRange]); // Add dateRange as dependency
+  }, [dateRange]);
 
   useEffect(() => {
     loadAnalytics();
-  }, [loadAnalytics]); // Now loadAnalytics is a stable dependency
+  }, [loadAnalytics]);
 
   const formatCurrency = (amount) => {
     return `Rs. ${amount.toLocaleString()}`;
   };
 
-  // ... rest of your component (keep all the JSX exactly as is)
   if (loading) {
     return (
       <AdminLayout>
@@ -73,7 +73,6 @@ const Analytics = () => {
 
   return (
     <AdminLayout>
-      {/* Keep all your existing JSX exactly as is */}
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ color: '#333', marginBottom: '1rem' }}>Analytics Dashboard</h1>
         
@@ -123,7 +122,7 @@ const Analytics = () => {
           </button>
         </div>
 
-        {/* Overview Cards */}
+        {/* Rest of your JSX remains exactly the same */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
@@ -217,7 +216,7 @@ const Analytics = () => {
             {analytics.monthlySales.map((month, index) => (
               <div key={index} style={{ textAlign: 'center', width: '60px' }}>
                 <div style={{
-                  height: `${(month.revenue / Math.max(...analytics.monthlySales.map(m => m.revenue)) * 150)}px`,
+                  height: `${(month.revenue / Math.max(...analytics.monthlySales.map(m => m.revenue), 1) * 150)}px`,
                   width: '40px',
                   background: '#007bff',
                   borderRadius: '4px 4px 0 0',

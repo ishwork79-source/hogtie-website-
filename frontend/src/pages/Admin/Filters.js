@@ -16,9 +16,10 @@ const AdminFilters = () => {
   const loadFilters = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       const res = await axios.get('http://localhost:5000/api/filters', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       console.log('Filters loaded:', res.data);
       setFilters(res.data.data || []);
@@ -33,9 +34,10 @@ const AdminFilters = () => {
     if (!window.confirm('Are you sure you want to delete this filter?')) return;
     
     try {
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       await axios.delete(`http://localhost:5000/api/filters/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       loadFilters();
       alert('Filter deleted successfully!');
@@ -46,10 +48,11 @@ const AdminFilters = () => {
 
   const toggleStatus = async (id, currentStatus) => {
     try {
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       await axios.put(`http://localhost:5000/api/filters/${id}`, 
         { isActive: !currentStatus },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${adminToken}` } }
       );
       loadFilters();
     } catch (err) {
@@ -61,7 +64,8 @@ const AdminFilters = () => {
   const syncFiltersWithProducts = async () => {
     try {
       setSyncing(true);
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       
       // Get all products
       const productsRes = await axios.get('http://localhost:5000/api/products');
@@ -83,7 +87,7 @@ const AdminFilters = () => {
             name: 'Material',
             type: 'material',
             options: materials.map(m => ({ name: m, value: m.toLowerCase() }))
-          }, { headers: { Authorization: `Bearer ${token}` } })
+          }, { headers: { Authorization: `Bearer ${adminToken}` } })
         );
       }
       
@@ -93,7 +97,7 @@ const AdminFilters = () => {
             name: 'Color',
             type: 'color',
             options: colors.map(c => ({ name: c, value: c.toLowerCase() }))
-          }, { headers: { Authorization: `Bearer ${token}` } })
+          }, { headers: { Authorization: `Bearer ${adminToken}` } })
         );
       }
       
@@ -103,7 +107,7 @@ const AdminFilters = () => {
             name: 'Brand',
             type: 'brand',
             options: brands.map(b => ({ name: b, value: b.toLowerCase() }))
-          }, { headers: { Authorization: `Bearer ${token}` } })
+          }, { headers: { Authorization: `Bearer ${adminToken}` } })
         );
       }
       
@@ -171,6 +175,7 @@ const AdminFilters = () => {
         </div>
       </div>
 
+      {/* Rest of your JSX remains exactly the same */}
       {filters.length === 0 ? (
         <div style={{ 
           textAlign: 'center', 

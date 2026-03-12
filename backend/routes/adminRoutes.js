@@ -6,8 +6,69 @@ const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
 
 // Existing user routes...
+// Get all users with order counts
 router.get('/users', protect, admin, async (req, res) => {
-  // ... your existing code
+  try {
+    console.log('📡 Fetching all users...');
+    
+    // Get all users (excluding password field)
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    
+    // Get order count for each user
+    const usersWithStats = await Promise.all(
+      users.map(async (user) => {
+        const orderCount = await Order.countDocuments({ user: user._id });
+        return {
+          ...user._doc,
+          orderCount
+        };
+      })
+    );
+    
+    console.log(`✅ Found ${users.length} users`);
+    
+    res.json({
+      success: true,
+      data: usersWithStats
+    });
+  } catch (error) {
+    console.error('❌ Error fetching users:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get single user with orders
+router.get('/users/:id', protect, admin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+    
+    const orders = await Order.find({ user: user._id })
+      .populate('items.product', 'name price imageUrl')
+      .sort({ createdAt: -1 });
+    
+    res.json({
+      success: true,
+      data: {
+        user,
+        orders
+      }
+    });
+  } catch (error) {
+    console.error('❌ Error fetching user:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
 });
 
 // ===== NEW ORDER ROUTES FOR ADMIN =====

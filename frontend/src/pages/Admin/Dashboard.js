@@ -7,77 +7,47 @@ import axios from 'axios';
 
 const Dashboard = () => {
   const { products } = useProducts();
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalProducts: 0,
-    totalOrders: 0,
-    totalRevenue: 0
-  });
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  // Function to get admin token
-  const getAdminToken = () => localStorage.getItem('adminToken');
-
   useEffect(() => {
-    const fetchDashboardStats = async () => {
+    const fetchData = async () => {
+      const adminToken = localStorage.getItem('adminToken');
+      
       try {
-        const token = getAdminToken();
-        const response = await axios.get('http://localhost:5000/api/admin/orders/stats/summary', {
-          headers: { Authorization: `Bearer ${token}` }
+        // Fetch users count
+        const usersRes = await axios.get('http://localhost:5000/api/admin/users', {
+          headers: { Authorization: `Bearer ${adminToken}` }
+        });
+        setTotalUsers(usersRes.data.data?.length || 0);
+
+        // Fetch orders
+        const ordersRes = await axios.get('http://localhost:5000/api/admin/orders', {
+          headers: { Authorization: `Bearer ${adminToken}` }
         });
         
-        if (response.data.success) {
-          setStats(prev => ({
-            ...prev,
-            totalOrders: response.data.data.total || 0,
-            totalRevenue: response.data.data.totalRevenue || 0
-          }));
-        }
-      } catch (error) {
-        console.error('Error fetching order stats:', error);
-      }
-    };
-    
-    fetchDashboardStats();
-  }, []);
-
-  // Update products count from context
-  useEffect(() => {
-    setStats(prev => ({
-      ...prev,
-      totalProducts: products.length
-    }));
-  }, [products]);
-
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const token = getAdminToken();
-        const response = await axios.get('http://localhost:5000/api/admin/users', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const orders = ordersRes.data.data || [];
+        setTotalOrders(orders.length);
         
-        if (response.data.success) {
-          setStats(prev => ({
-            ...prev,
-            totalUsers: response.data.data.length || 0
-          }));
-        }
+        const revenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+        setTotalRevenue(revenue);
+
       } catch (error) {
-        console.error('Error fetching users:', error);
+        console.error('Error fetching dashboard data:', error);
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchUsers();
+
+    fetchData();
   }, []);
 
   return (
     <AdminLayout>
       <h1 style={{ marginBottom: '2rem', color: '#333' }}>Dashboard</h1>
 
-      {/* Stats Cards */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
@@ -94,7 +64,7 @@ const Dashboard = () => {
           <FaUsers style={{ fontSize: '2rem', color: '#007bff', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Users</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            {loading ? '...' : stats.totalUsers}
+            {loading ? '...' : totalUsers}
           </p>
         </div>
 
@@ -108,7 +78,7 @@ const Dashboard = () => {
           <FaBoxes style={{ fontSize: '2rem', color: '#28a745', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Products</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            {stats.totalProducts}
+            {products.length}
           </p>
         </div>
 
@@ -122,7 +92,7 @@ const Dashboard = () => {
           <FaShoppingBag style={{ fontSize: '2rem', color: '#ffc107', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Orders</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            {loading ? '...' : stats.totalOrders}
+            {loading ? '...' : totalOrders}
           </p>
         </div>
 
@@ -136,12 +106,12 @@ const Dashboard = () => {
           <FaRupeeSign style={{ fontSize: '2rem', color: '#dc3545', marginBottom: '0.5rem' }} />
           <h3 style={{ margin: '0 0 0.5rem', color: '#666' }}>Total Revenue</h3>
           <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0, color: '#333' }}>
-            Rs. {stats.totalRevenue.toLocaleString()}
+            Rs. {totalRevenue.toLocaleString()}
           </p>
         </div>
       </div>
 
-      {/* Quick Actions */}
+      {/* Quick Actions - Keep as is */}
       <div style={{
         background: 'white',
         borderRadius: '12px',

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-// Remove unused imports: FaUsers, FaShoppingBag, FaCalendar
-import { FaSpinner, FaEye } from 'react-icons/fa'; // Keep only used icons
+import { FaSpinner, FaEye } from 'react-icons/fa';
 import axios from 'axios';
 import AdminLayout from '../../components/AdminLayout';
 
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
   const [showOrders, setShowOrders] = useState(false);
   const [userOrders, setUserOrders] = useState([]);
@@ -18,13 +18,32 @@ const AdminUsers = () => {
   const loadUsers = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      setError(null);
+      
+      const adminToken = localStorage.getItem('adminToken');
+      console.log('🔑 Admin token:', adminToken ? 'Exists' : 'Missing');
+      
+      if (!adminToken) {
+        setError('No admin token found. Please login again.');
+        setLoading(false);
+        return;
+      }
+
+      console.log('📡 Fetching users from API...');
       const res = await axios.get('http://localhost:5000/api/admin/users', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
+      
+      console.log('📦 API Response:', res.data);
+      console.log('👥 Users data:', res.data.data);
+      console.log('🔢 Total users:', res.data.data?.length);
+      
       setUsers(res.data.data || []);
     } catch (err) {
-      console.error('Failed to load users:', err);
+      console.error('❌ Failed to load users:', err);
+      console.error('❌ Error response:', err.response);
+      console.error('❌ Error message:', err.message);
+      setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
     }
@@ -32,9 +51,9 @@ const AdminUsers = () => {
 
   const loadUserOrders = async (userId) => {
     try {
-      const token = localStorage.getItem('token');
+      const adminToken = localStorage.getItem('adminToken');
       const res = await axios.get(`http://localhost:5000/api/admin/users/${userId}/orders`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       setUserOrders(res.data.data || []);
       setShowOrders(true);
@@ -54,10 +73,52 @@ const AdminUsers = () => {
     );
   }
 
+  if (error) {
+    return (
+      <AdminLayout>
+        <div style={{ 
+          textAlign: 'center', 
+          padding: '3rem',
+          background: '#f8d7da',
+          color: '#721c24',
+          borderRadius: '8px',
+          margin: '2rem'
+        }}>
+          <h3>Error Loading Users</h3>
+          <p>{error}</p>
+          <button 
+            onClick={loadUsers}
+            style={{
+              padding: '0.5rem 1rem',
+              background: '#007bff',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              marginTop: '1rem',
+              cursor: 'pointer'
+            }}
+          >
+            Try Again
+          </button>
+        </div>
+      </AdminLayout>
+    );
+  }
+
   return (
     <AdminLayout>
-      {/* Keep all your existing JSX exactly as is */}
       <h1 style={{ marginBottom: '2rem', color: '#333' }}>User Management</h1>
+
+      {/* Debug info - remove later */}
+      <div style={{ 
+        marginBottom: '1rem', 
+        padding: '1rem', 
+        background: '#e9ecef', 
+        borderRadius: '4px',
+        fontSize: '0.9rem'
+      }}>
+        <strong>Debug:</strong> Found {users.length} users
+      </div>
 
       <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', overflow: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -72,64 +133,72 @@ const AdminUsers = () => {
             </tr>
           </thead>
           <tbody>
-            {users.map(user => (
-              <tr key={user._id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                <td style={{ padding: '1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '20px',
-                      background: '#007bff',
-                      color: 'white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '1.2rem',
-                      fontWeight: 'bold'
-                    }}>
-                      {user.name?.charAt(0).toUpperCase()}
-                    </div>
-                    <span>{user.name}</span>
-                  </div>
-                </td>
-                <td style={{ padding: '1rem', color: '#666' }}>{user.email}</td>
-                <td style={{ padding: '1rem', textAlign: 'center' }}>
-                  <span style={{
-                    background: user.role === 'admin' ? '#007bff' : '#28a745',
-                    color: 'white',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                    fontSize: '0.8rem'
-                  }}>
-                    {user.role}
-                  </span>
-                </td>
-                <td style={{ padding: '1rem', textAlign: 'center', color: '#666' }}>
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </td>
-                <td style={{ padding: '1rem', textAlign: 'center', fontWeight: 'bold' }}>
-                  {user.orderCount || 0}
-                </td>
-                <td style={{ padding: '1rem', textAlign: 'center' }}>
-                  <button
-                    onClick={() => {
-                      setSelectedUser(user);
-                      loadUserOrders(user._id);
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#007bff',
-                      cursor: 'pointer',
-                      fontSize: '1.2rem'
-                    }}
-                  >
-                    <FaEye />
-                  </button>
+            {users.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={{ padding: '2rem', textAlign: 'center', color: '#999' }}>
+                  No users found
                 </td>
               </tr>
-            ))}
+            ) : (
+              users.map(user => (
+                <tr key={user._id} style={{ borderBottom: '1px solid #dee2e6' }}>
+                  <td style={{ padding: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '20px',
+                        background: '#007bff',
+                        color: 'white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '1.2rem',
+                        fontWeight: 'bold'
+                      }}>
+                        {user.name?.charAt(0).toUpperCase()}
+                      </div>
+                      <span>{user.name}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '1rem', color: '#666' }}>{user.email}</td>
+                  <td style={{ padding: '1rem', textAlign: 'center' }}>
+                    <span style={{
+                      background: user.role === 'admin' ? '#007bff' : '#28a745',
+                      color: 'white',
+                      padding: '0.2rem 0.5rem',
+                      borderRadius: '4px',
+                      fontSize: '0.8rem'
+                    }}>
+                      {user.role}
+                    </span>
+                  </td>
+                  <td style={{ padding: '1rem', textAlign: 'center', color: '#666' }}>
+                    {new Date(user.createdAt).toLocaleDateString()}
+                  </td>
+                  <td style={{ padding: '1rem', textAlign: 'center', fontWeight: 'bold' }}>
+                    {user.orderCount || 0}
+                  </td>
+                  <td style={{ padding: '1rem', textAlign: 'center' }}>
+                    <button
+                      onClick={() => {
+                        setSelectedUser(user);
+                        loadUserOrders(user._id);
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#007bff',
+                        cursor: 'pointer',
+                        fontSize: '1.2rem'
+                      }}
+                    >
+                      <FaEye />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
