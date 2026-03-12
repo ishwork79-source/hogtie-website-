@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import axios from 'axios'; // 👈 Use direct API call instead of AuthContext
 import { FaSpinner, FaEnvelope, FaLock } from 'react-icons/fa';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-  const { login } = useAuth(); // Use AuthContext instead of direct API call
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
@@ -25,15 +24,26 @@ const AdminLogin = () => {
     setLoading(true);
     setError('');
 
-    // Use the login function from AuthContext
-    const result = await login(formData.email, formData.password);
-    
-    if (result.success) {
-      // No need to manually set localStorage - AuthContext does it
-      // No need to reload - AuthContext updates state immediately
-      navigate('/admin');
-    } else {
-      setError(result.error);
+    try {
+      // Direct API call instead of using AuthContext
+      const response = await axios.post('http://localhost:5000/api/auth/login', {
+        email: formData.email,
+        password: formData.password
+      });
+
+      if (response.data.success) {
+        // ✅ Store admin token separately from user token
+        localStorage.setItem('adminToken', response.data.token);
+        
+        // Optional: Store admin user data
+        localStorage.setItem('adminUser', JSON.stringify(response.data.user));
+        
+        // Navigate to admin dashboard
+        navigate('/admin');
+      }
+    } catch (err) {
+      setError(err.response?.data?.error || 'Login failed');
+    } finally {
       setLoading(false);
     }
   };

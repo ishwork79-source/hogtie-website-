@@ -3,7 +3,7 @@ import { useProducts } from '../../context/ProductContext';
 import { Link } from 'react-router-dom';
 import { FaUsers, FaBoxes, FaShoppingBag, FaRupeeSign } from 'react-icons/fa';
 import AdminLayout from '../../components/AdminLayout';
-import axios from 'axios'; // 👈 ADD THIS IMPORT
+import axios from 'axios';
 
 const Dashboard = () => {
   const { products } = useProducts();
@@ -13,13 +13,15 @@ const Dashboard = () => {
     totalOrders: 0,
     totalRevenue: 0
   });
-  const [loading, setLoading] = useState(true); // 👈 ADD LOADING STATE
+  const [loading, setLoading] = useState(true);
 
-  // 👇 ADD THIS NEW useEffect TO FETCH ORDER STATS
+  // Function to get admin token
+  const getAdminToken = () => localStorage.getItem('adminToken');
+
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAdminToken();
         const response = await axios.get('http://localhost:5000/api/admin/orders/stats/summary', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -28,14 +30,11 @@ const Dashboard = () => {
           setStats(prev => ({
             ...prev,
             totalOrders: response.data.data.total || 0,
-            totalRevenue: response.data.data.totalRevenue || 0,
-            totalUsers: response.data.data.totalUsers || 0 // If your API returns this
+            totalRevenue: response.data.data.totalRevenue || 0
           }));
         }
       } catch (error) {
         console.error('Error fetching order stats:', error);
-      } finally {
-        setLoading(false);
       }
     };
     
@@ -50,11 +49,10 @@ const Dashboard = () => {
     }));
   }, [products]);
 
-  // 👇 ADD THIS TO FETCH USERS COUNT (if you want)
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAdminToken();
         const response = await axios.get('http://localhost:5000/api/admin/users', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -67,6 +65,8 @@ const Dashboard = () => {
         }
       } catch (error) {
         console.error('Error fetching users:', error);
+      } finally {
+        setLoading(false);
       }
     };
     

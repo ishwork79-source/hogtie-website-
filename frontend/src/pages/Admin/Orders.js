@@ -18,9 +18,17 @@ const AdminOrders = () => {
   const loadOrders = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      // ✅ FIX: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
+      
+      if (!adminToken) {
+        console.log('No admin token found');
+        setOrders([]);
+        return;
+      }
+      
       const res = await axios.get('http://localhost:5000/api/admin/orders', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       setOrders(res.data.data || []);
     } catch (err) {
@@ -32,10 +40,11 @@ const AdminOrders = () => {
 
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
-      const token = localStorage.getItem('token');
+      // ✅ FIX: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       await axios.put(`http://localhost:5000/api/admin/orders/${orderId}`, 
         { status: newStatus },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${adminToken}` } }
       );
       loadOrders();
     } catch (err) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   FaTachometerAlt, 
   FaBox, 
@@ -14,11 +14,10 @@ import {
   FaChevronRight,
   FaBars
 } from 'react-icons/fa';
-import { useAuth } from '../context/AuthContext';
 
 const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
   const location = useLocation();
-  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
@@ -29,6 +28,16 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // ✅ NEW: Admin logout function - removes only admin token
+  const handleAdminLogout = () => {
+    // Remove admin tokens only, leave user token untouched
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
+    
+    // Redirect to admin login
+    navigate('/admin/login');
+  };
 
   const menuItems = [
     {
@@ -137,7 +146,7 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
         zIndex: 1001,
         display: 'flex',
         flexDirection: 'column',
-        overflow: 'visible', // Changed from 'hidden' to 'visible'
+        overflow: 'visible',
         visibility: isMobile && !mobileOpen ? 'hidden' : 'visible'
       }}>
         {/* Logo Section */}
@@ -151,7 +160,7 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          position: 'relative' // Added for button positioning
+          position: 'relative'
         }}>
           {!isCollapsed ? (
             <div>
@@ -164,13 +173,13 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
             <h2 style={{ margin: 0, color: 'white', fontSize: '1.2rem' }}>HT</h2>
           )}
 
-          {/* Toggle Button - FIXED POSITION */}
+          {/* Toggle Button */}
           {!isMobile && (
             <button
               onClick={toggleSidebar}
               style={{
                 position: 'absolute',
-                right: '-20px',  // Moved further out
+                right: '-20px',
                 top: '50%',
                 transform: 'translateY(-50%)',
                 background: '#007bff',
@@ -203,7 +212,7 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
           )}
         </div>
 
-        {/* Menu Items - Scrollable */}
+        {/* Menu Items */}
         <nav style={{
           flex: 1,
           overflowY: 'auto',
@@ -260,14 +269,14 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
           ))}
         </nav>
 
-        {/* Logout Button */}
+        {/* Logout Button - UPDATED to use handleAdminLogout */}
         <div style={{
           padding: '1rem',
           borderTop: '1px solid rgba(255,255,255,0.1)',
           flexShrink: 0
         }}>
           <button
-            onClick={logout}
+            onClick={handleAdminLogout} // 👈 UPDATED: Now uses admin logout function
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -307,7 +316,6 @@ const AdminSidebar = ({ isCollapsed, toggleSidebar }) => {
           to { opacity: 1; }
         }
         
-        /* Custom scrollbar for webkit browsers */
         nav::-webkit-scrollbar {
           width: 4px;
         }

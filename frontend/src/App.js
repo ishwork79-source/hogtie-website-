@@ -34,6 +34,7 @@ import AdminFilters from './pages/Admin/Filters';
 import FilterForm from './pages/Admin/FilterForm';
 import AdminUsers from './pages/Admin/Users';
 import AdminOrders from './pages/Admin/Orders';
+import AdminLogout from './pages/Admin/Logout';
 
 // Your Google Client ID
 const GOOGLE_CLIENT_ID = '772479544297-j3fat76vdfaadcopqaeep2mp6seppvjj.apps.googleusercontent.com';
@@ -76,7 +77,9 @@ function App() {
                     <Route path="/admin/filters/edit/:id" element={<AdminRoute><FilterForm /></AdminRoute>} />
                     <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
                     <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
-                    <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} /></Routes>
+                    <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
+                    <Route path="/admin/logout" element={<AdminLogout />} />
+                    </Routes>
                   </main>
                 <Footer />
               </div>
