@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
+dotenv.config();
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const cartRoutes = require('./routes/cartRoutes');
@@ -10,9 +11,26 @@ const filterRoutes = require('./routes/filterRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
-dotenv.config();
-
 const app = express();
+
+// Add this TEMPORARY test route - place with your other routes
+app.get('/test-email-reset', async (req, res) => {
+  try {
+    const { sendEmail } = require('./utils/emailService');
+    await sendEmail({
+      to: 'ishwapatel79@gmail.com', // Your email
+      template: 'password-reset',
+      data: {
+        name: 'Test User',
+        resetUrl: 'http://localhost:3000/reset-password/test123'
+      }
+    });
+    res.json({ success: true, message: 'Test email sent!' });
+  } catch (error) {
+    console.error('Test email error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 // Middleware
 app.use(cors({

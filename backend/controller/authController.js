@@ -257,16 +257,29 @@ exports.forgotPassword = async (req, res) => {
     
     await PasswordReset.create({
       user: user._id,
-      token: resetToken
+      token: resetToken,
+      expiresAt: Date.now() + 60 * 60 * 1000 // 1 hour
     });
 
-    // SKIP EMAIL FOR NOW
-    console.log('📧 Password reset email would be sent to:', email);
-    console.log('🔗 Reset link:', `${process.env.CLIENT_URL}/reset-password/${resetToken}`);
+    // ✅ SEND REAL PASSWORD RESET EMAIL
+    try {
+      await sendEmail({
+        to: user.email,
+        template: 'password-reset',
+        data: {
+          name: user.name,
+          resetUrl: `${process.env.CLIENT_URL}/reset-password/${resetToken}`
+        }
+      });
+      console.log('✅ Password reset email sent to:', user.email);
+    } catch (emailError) {
+      console.error('❌ Failed to send password reset email:', emailError);
+      console.log('🔗 Backup reset link:', `${process.env.CLIENT_URL}/reset-password/${resetToken}`);
+    }
 
     res.json({
       success: true,
-      message: 'Password reset email sent (simulated)'
+      message: 'Password reset email sent'
     });
   } catch (error) {
     res.status(500).json({ 
@@ -275,7 +288,6 @@ exports.forgotPassword = async (req, res) => {
     });
   }
 };
-
 // @desc    Reset password
 // @route   POST /api/auth/reset-password/:token
 exports.resetPassword = async (req, res) => {

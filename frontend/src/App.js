@@ -21,7 +21,8 @@ import Profile from './pages/Profile';
 import Checkout from './pages/Checkout';
 import OrderConfirmation from './pages/OrderConfirmation';
 import MyOrders from './pages/MyOrders';
-
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 // Admin pages// Admin pages
 import AdminSettings from './pages/Admin/Settings';
 import AdminLogin from './pages/Admin/Login';
@@ -63,6 +64,8 @@ function App() {
                     <Route path="/checkout" element={<Checkout />} />
                     <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
                     <Route path="/my-orders" element={<MyOrders />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/reset-password/:token" element={<ResetPassword />} />
                     {/* Admin routes */}
                     {/* Admin routes */}
                     <Route path="/admin/login" element={<AdminLogin />} />

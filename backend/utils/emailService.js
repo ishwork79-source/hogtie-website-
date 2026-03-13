@@ -10,7 +10,13 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS
   }
 });
-
+console.log('📧 Email config loaded:', {
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: process.env.EMAIL_SECURE,
+  user: process.env.EMAIL_USER,
+  pass: process.env.EMAIL_PASS ? '✅ Set' : '❌ Missing'
+});
 // Email templates
 const getEmailTemplate = (template, data) => {
   const templates = {
