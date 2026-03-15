@@ -4,8 +4,13 @@ const API = axios.create({
   baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
 });
 
-// Add token to requests if available
+// Add token to requests if available - FOR USER ONLY
 API.interceptors.request.use((req) => {
+  // Skip adding token for public routes
+  if (req.url.includes('/products') || req.url.includes('/categories') || req.url.includes('/filters')) {
+    return req;
+  }
+  
   const token = localStorage.getItem('token');
   if (token) {
     req.headers.Authorization = `Bearer ${token}`;
@@ -13,7 +18,7 @@ API.interceptors.request.use((req) => {
   return req;
 });
 
-// ========== PRODUCT APIs ==========
+// ========== PRODUCT APIs (PUBLIC) ==========
 export const fetchProducts = async () => {
   const res = await API.get('/products');
   return res.data;
@@ -24,28 +29,47 @@ export const fetchProduct = async (id) => {
   return res.data;
 };
 
+// ========== PRODUCT APIs (ADMIN ONLY) ==========
 export const createProduct = async (productData) => {
-  const res = await API.post('/products', productData);
+  const adminToken = localStorage.getItem('adminToken');
+  const res = await axios.post(`http://localhost:5000/api/products`, productData, {
+    headers: { 
+      'Content-Type': 'multipart/form-data',
+      Authorization: `Bearer ${adminToken}` 
+    }
+  });
   return res.data;
 };
 
 export const updateProduct = async (id, productData) => {
-  const res = await API.put(`/products/${id}`, productData);
+  const adminToken = localStorage.getItem('adminToken');
+  const res = await axios.put(`http://localhost:5000/api/products/${id}`, productData, {
+    headers: { 
+      'Content-Type': 'multipart/form-data',
+      Authorization: `Bearer ${adminToken}` 
+    }
+  });
   return res.data;
 };
 
 export const deleteProduct = async (id) => {
-  const res = await API.delete(`/products/${id}`);
+  const adminToken = localStorage.getItem('adminToken');
+  const res = await axios.delete(`http://localhost:5000/api/products/${id}`, {
+    headers: { Authorization: `Bearer ${adminToken}` }
+  });
   return res.data;
 };
 
 // ========== ADMIN APIs ==========
 export const fetchAdminStats = async () => {
-  const res = await API.get('/admin/stats');
+  const adminToken = localStorage.getItem('adminToken');
+  const res = await axios.get(`http://localhost:5000/api/admin/stats`, {
+    headers: { Authorization: `Bearer ${adminToken}` }
+  });
   return res.data;
 };
 
-// ========== CART APIs - FIXED to return res.data ==========
+// ========== CART APIs ==========
 export const fetchCart = async () => {
   const res = await API.get('/cart');
   return res.data;

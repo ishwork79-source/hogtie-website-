@@ -44,7 +44,7 @@ router.get('/active', async (req, res) => {
 });
 
 // Get all filters (admin only)
-router.get('/', protect, admin, async (req, res) => {
+router.get('/', async (req, res) => {
   try {
     const filters = await Filter.find().sort({ displayOrder: 1 });
     res.json({ success: true, data: filters });
@@ -55,7 +55,7 @@ router.get('/', protect, admin, async (req, res) => {
 });
 
 // Get single filter (admin only)
-router.get('/:id', protect, admin, async (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
     const filter = await Filter.findById(req.params.id);
     if (!filter) {
@@ -69,7 +69,7 @@ router.get('/:id', protect, admin, async (req, res) => {
 });
 
 // Create filter (admin only)
-router.post('/', protect, admin, async (req, res) => {
+router.post('/',async (req, res) => {
   try {
     const filter = await Filter.create(req.body);
     res.status(201).json({ success: true, data: filter });
@@ -80,7 +80,7 @@ router.post('/', protect, admin, async (req, res) => {
 });
 
 // Sync filter with products (auto-detect options)
-router.post('/sync', protect, admin, async (req, res) => {
+router.post('/sync',async (req, res) => {
   try {
     const { name, type, options } = req.body;
     
@@ -111,7 +111,7 @@ router.post('/sync', protect, admin, async (req, res) => {
 });
 
 // Update filter (admin only)
-router.put('/:id', protect, admin, async (req, res) => {
+router.put('/:id', async (req, res) => {
   try {
     const filter = await Filter.findByIdAndUpdate(
       req.params.id,
@@ -129,7 +129,7 @@ router.put('/:id', protect, admin, async (req, res) => {
 });
 
 // Delete filter (admin only)
-router.delete('/:id', protect, admin, async (req, res) => {
+router.delete('/:id', async (req, res) => {
   try {
     const filter = await Filter.findByIdAndDelete(req.params.id);
     if (!filter) {

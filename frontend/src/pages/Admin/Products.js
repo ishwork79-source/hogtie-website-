@@ -1,6 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react'; // Add useCallback
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteProduct } from '../../services/api';
 import { useProducts } from '../../context/ProductContext';
 import { FaEdit, FaTrash, FaPlus } from 'react-icons/fa';
 import axios from 'axios';
@@ -23,25 +22,29 @@ const AdminProducts = () => {
     } catch (err) {
       console.error('Failed to load categories:', err);
     }
-  }, []); // Empty dependency as it doesn't depend on anything
+  }, []);
 
   // Wrap refreshProducts if it's not stable from context
   const loadData = useCallback(async () => {
     setPageLoading(true);
-    await refreshProducts(); // Assuming refreshProducts is stable
+    await refreshProducts();
     await loadCategories();
     setPageLoading(false);
-  }, [refreshProducts, loadCategories]); // Add dependencies
+  }, [refreshProducts, loadCategories]);
 
   // Load both products and categories
   useEffect(() => {
     loadData();
-  }, [loadData]); // Use loadData as dependency
+  }, [loadData]);
 
+  // ✅ FIXED: Delete function using adminToken
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
-        await deleteProduct(id);
+        const adminToken = localStorage.getItem('adminToken');
+        await axios.delete(`http://localhost:5000/api/products/${id}`, {
+          headers: { Authorization: `Bearer ${adminToken}` }
+        });
         await refreshProducts();
         alert('Product deleted successfully!');
       } catch (err) {
@@ -78,7 +81,6 @@ const AdminProducts = () => {
 
   return (
     <AdminLayout>
-      {/* Keep all your existing JSX exactly as is */}
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 

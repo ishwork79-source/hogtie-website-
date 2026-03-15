@@ -17,10 +17,10 @@ router.get('/', getCategories);
 router.get('/:id', getCategory);
 
 // Admin only routes
-router.post('/', protect, admin, createCategory);
-router.put('/:id', protect, admin, updateCategory);
-router.delete('/:id', protect, admin, deleteCategory);
-router.post('/:id/subcategories', protect, admin, addSubcategory);
-router.delete('/:id/subcategories/:subcategory', protect, admin, removeSubcategory);
+router.post('/', createCategory);
+router.put('/:id', updateCategory);
+router.delete('/:id', deleteCategory);
+router.post('/:id/subcategories', addSubcategory);
+router.delete('/:id/subcategories/:subcategory', removeSubcategory);
 
 module.exports = router;

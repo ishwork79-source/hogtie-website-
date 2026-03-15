@@ -7,13 +7,8 @@ exports.protect = async (req, res, next) => {
 
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
-      // Get token from header
       token = req.headers.authorization.split(' ')[1];
-
-      // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-      // Get user from token
       req.user = await User.findById(decoded.id).select('-password');
 
       if (!req.user) {
@@ -24,7 +19,7 @@ exports.protect = async (req, res, next) => {
       }
 
       next();
-    }  catch (error) {
+    } catch (error) {
       console.error('Auth error:', error);
       return res.status(401).json({
         success: false,
@@ -37,6 +32,18 @@ exports.protect = async (req, res, next) => {
     return res.status(401).json({ 
       success: false, 
       error: 'Not authorized, no token' 
+    });
+  }
+};
+
+// Admin check middleware
+exports.admin = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') {
+    next();
+  } else {
+    res.status(403).json({ 
+      success: false, 
+      error: 'Admin access required' 
     });
   }
 };

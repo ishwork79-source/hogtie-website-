@@ -235,7 +235,8 @@ const ProductForm = () => {
         formDataToSend.append('imageUrl', formData.imageUrl);
       }
       
-      const token = localStorage.getItem('token');
+      // ✅ FIXED: Use adminToken instead of token
+      const adminToken = localStorage.getItem('adminToken');
       
       if (id) {
         await axios.put(
@@ -244,7 +245,7 @@ const ProductForm = () => {
           {
             headers: {
               'Content-Type': 'multipart/form-data',
-              Authorization: `Bearer ${token}`
+              Authorization: `Bearer ${adminToken}`
             }
           }
         );
@@ -256,7 +257,7 @@ const ProductForm = () => {
           {
             headers: {
               'Content-Type': 'multipart/form-data',
-              Authorization: `Bearer ${token}`
+              Authorization: `Bearer ${adminToken}`
             }
           }
         );
